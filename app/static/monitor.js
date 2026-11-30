@@ -1,4 +1,37 @@
 (() => {
+  const ENTRY_KEY = "dg-monitor-entry-reload";
+  const OPEN_KEY = "dg-open-camera";
+
+  function storageGet(key) {
+    try { return sessionStorage.getItem(key); } catch (error) { return null; }
+  }
+  function storageSet(key, value) {
+    try { sessionStorage.setItem(key, value); return true; } catch (error) { return false; }
+  }
+  function storageRemove(key) {
+    try { sessionStorage.removeItem(key); } catch (error) { /* Không ảnh hưởng luồng giám sát. */ }
+  }
+
+  const openingCamera = storageGet(OPEN_KEY) === "1";
+  const navigation = performance.getEntriesByType("navigation")[0];
+  const navigationType = navigation ? navigation.type : "navigate";
+
+  if (!openingCamera && (navigationType === "navigate" || navigationType === "back_forward")) {
+    if (storageGet(ENTRY_KEY) !== "1" && storageSet(ENTRY_KEY, "1")) {
+      location.reload();
+      return;
+    }
+    storageRemove(ENTRY_KEY);
+  } else if (!openingCamera) {
+    storageRemove(ENTRY_KEY);
+  }
+
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted && storageGet(OPEN_KEY) !== "1" && storageSet(ENTRY_KEY, "1")) {
+      location.reload();
+    }
+  });
+
   const panels = {
     loading: document.getElementById("loading-panel"),
     error: document.getElementById("error-panel"),
@@ -26,6 +59,13 @@
   function showError(message) {
     document.getElementById("error-message").textContent = message;
     showPanel("error");
+  }
+
+  function releaseVideo() {
+    video.hidden = true;
+    video.removeAttribute("src");
+    const placeholder = document.getElementById("video-placeholder");
+    if (placeholder) placeholder.hidden = false;
   }
 
   function primeAudio() {
@@ -104,12 +144,13 @@
     requestFailed = false;
     if (status.error) {
       stopSounds();
-      video.removeAttribute("src");
+      releaseVideo();
       showError(status.error);
       return;
     }
     if (!status.session_started || !status.running) {
       stopSounds();
+      releaseVideo();
       showPanel("empty");
       return;
     }
@@ -134,15 +175,9 @@
     updateMetrics(status);
     showPanel("data");
 
-    if (status.running) {
-      video.hidden = false;
-      document.getElementById("video-placeholder").hidden = true;
-      updateVideoUrl();
-    } else {
-      video.hidden = true;
-      video.removeAttribute("src");
-      document.getElementById("video-placeholder").hidden = false;
-    }
+    video.hidden = false;
+    document.getElementById("video-placeholder").hidden = true;
+    updateVideoUrl();
     if (status.alert_sequence > lastAlertSequence) {
       lastAlertSequence = status.alert_sequence;
       playAlert(status);
@@ -180,27 +215,45 @@
     const landmarksToggle = document.getElementById("landmarks-toggle");
     const showBox = boxToggle && boxToggle.checked ? "1" : "0";
     const showLandmarks = landmarksToggle && landmarksToggle.checked ? "1" : "0";
-    const nextUrl = `/video_feed?box=${showBox}&landmarks=${showLandmarks}`;
-    if (!video.src.endsWith(nextUrl)) video.src = nextUrl;
+    const stream = `box=${showBox}&landmarks=${showLandmarks}`;
+    if (video.getAttribute("src") && video.src.includes(stream)) return;
+    video.src = `/video_feed?${stream}&t=${Date.now()}`;
   }
 
-  consent.addEventListener("change", () => {
-    startButton.disabled = !consent.checked;
-  });
-  document.getElementById("start-button").addEventListener("click", async () => {
+  async function openCamera() {
     primeAudio();
     startButton.disabled = true;
     try {
       await post("/api/start", { consent: true });
     } catch (error) {
+      latestStatus = { ...(latestStatus || {}), error: error.message };
       showError(error.message);
     } finally {
       startButton.disabled = !consent.checked;
     }
+  }
+
+  function reloadThenOpenCamera() {
+    releaseVideo();
+    if (!storageSet(OPEN_KEY, "1")) {
+      openCamera();
+      return;
+    }
+    location.reload();
+  }
+
+  consent.addEventListener("change", () => {
+    startButton.disabled = !consent.checked;
+  });
+  startButton.addEventListener("click", () => {
+    if (!consent.checked) return;
+    primeAudio();
+    reloadThenOpenCamera();
   });
   document.getElementById("stop-button").addEventListener("click", async (event) => {
     event.currentTarget.disabled = true;
     stopSounds();
+    releaseVideo();
     try {
       await post("/api/stop");
     } catch (error) {
@@ -216,13 +269,13 @@
     }
   });
   document.getElementById("retry-button").addEventListener("click", async () => {
+    if (latestStatus && latestStatus.error) {
+      reloadThenOpenCamera();
+      return;
+    }
     showPanel("loading");
     try {
-      if (latestStatus && latestStatus.error) {
-        await post("/api/start", { consent: true });
-      } else {
-        await fetchStatus();
-      }
+      await fetchStatus();
     } catch (error) {
       showError(error.message);
     }
@@ -244,4 +297,11 @@
   showPanel("loading");
   poll();
   window.setInterval(poll, 500);
+
+  if (openingCamera) {
+    storageRemove(OPEN_KEY);
+    consent.checked = true;
+    startButton.disabled = false;
+    openCamera();
+  }
 })();
