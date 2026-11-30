@@ -4,13 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Lịch sử giám sát | DrowsyGuard</title>
+    {% include "_theme_boot.html" %}
+    <script src="{{ url_for('static', filename='theme.js') }}" defer></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
   </head>
   <body>
     <main class="site-shell">
       <header class="site-header">
         <a href="/">DrowsyGuard</a>
-        <nav><a href="{{ url_for('monitor.monitor') }}">Giám sát</a><a href="{{ url_for('history.history') }}">Lịch sử</a>{% if current_user.role == "Admin" %}<a href="{{ url_for('admin.dashboard') }}">Thống kê</a>{% endif %}<form class="inline-form" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Đăng xuất</button></form></nav>
+        <nav><a href="{{ url_for('monitor.monitor') }}">Giám sát</a><a href="{{ url_for('history.history') }}">Lịch sử</a>{% if current_user.role == "Admin" %}<a href="{{ url_for('admin.dashboard') }}">Thống kê</a>{% endif %}<form class="inline-form" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Đăng xuất</button></form>{% include "_theme_toggle.html" %}</nav>
       </header>
       <section class="site-card">
         <p class="eyebrow">NHẬT KÝ THEO DÕI</p>

@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>Giám sát | DrowsyGuard</title>
+    {% include "_theme_boot.html" %}
+    <script src="{{ url_for('static', filename='theme.js') }}" defer></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='monitor.css') }}">
   </head>
   <body data-state="UNKNOWN">
@@ -18,6 +20,7 @@
             <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
             <button class="button button-secondary" type="submit">Đăng xuất</button>
           </form>
+          {% include "_theme_toggle.html" %}
         </nav>
         <span class="support-note">Công cụ hỗ trợ cảnh báo, không thay thế nghỉ ngơi an toàn.</span>
       </header>

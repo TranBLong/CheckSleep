@@ -4,11 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Đăng ký | DrowsyGuard</title>
+    {% include "_theme_boot.html" %}
+    <script src="{{ url_for('static', filename='theme.js') }}" defer></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
   </head>
   <body>
     <main class="site-shell narrow">
-      <header class="site-header"><a href="/">DrowsyGuard</a></header>
+      <header class="site-header"><a href="/">DrowsyGuard</a>{% include "_theme_toggle.html" %}</header>
       <section class="site-card">
         <p class="eyebrow">TẠO TÀI KHOẢN TÀI XẾ</p>
         <h1>Đăng ký Driver</h1>

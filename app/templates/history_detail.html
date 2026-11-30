@@ -4,6 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Chi tiết phiên | DrowsyGuard</title>
+    {% include "_theme_boot.html" %}
+    <script src="{{ url_for('static', filename='theme.js') }}" defer></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   </head>
@@ -11,7 +13,7 @@
     <main class="site-shell">
       <header class="site-header">
         <a href="/">DrowsyGuard</a>
-        <nav><a href="{{ url_for('history.history') }}">Lịch sử</a>{% if current_user.role == "Admin" %}<a href="{{ url_for('admin.dashboard') }}">Thống kê</a>{% endif %}<form class="inline-form" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Đăng xuất</button></form></nav>
+        <nav><a href="{{ url_for('history.history') }}">Lịch sử</a>{% if current_user.role == "Admin" %}<a href="{{ url_for('admin.dashboard') }}">Thống kê</a>{% endif %}<form class="inline-form" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Đăng xuất</button></form>{% include "_theme_toggle.html" %}</nav>
       </header>
       <section class="site-card">
         <p class="eyebrow">CHI TIẾT THEO DÕI</p>
@@ -57,55 +59,85 @@
       (function () {
         const emptyEl = document.getElementById("metrics-empty");
         const canvas = document.getElementById("metrics-chart");
+        let chart = null;
+        let rows = [];
+
+        function colors() {
+          const style = getComputedStyle(document.documentElement);
+          return {
+            text: style.getPropertyValue("--muted").trim(),
+            grid: style.getPropertyValue("--line").trim(),
+            ear: style.getPropertyValue("--teal").trim(),
+            perclos: style.getPropertyValue("--amber").trim(),
+            pitch: style.getPropertyValue("--blue").trim(),
+            fatigue: style.getPropertyValue("--orange").trim()
+          };
+        }
+
+        function dataset(label, key, color, axis) {
+          return {
+            label: label,
+            data: rows.map(function (row) { return row[key]; }),
+            borderColor: color,
+            backgroundColor: color,
+            tension: 0.25,
+            pointRadius: 0,
+            borderWidth: 2,
+            yAxisID: axis
+          };
+        }
+
+        function draw() {
+          if (!rows.length) return;
+          const palette = colors();
+          Chart.defaults.color = palette.text;
+          Chart.defaults.borderColor = palette.grid;
+          Chart.defaults.font.family = "Segoe UI, Arial, sans-serif";
+          if (chart) chart.destroy();
+          chart = new Chart(canvas.getContext("2d"), {
+            type: "line",
+            data: {
+              labels: rows.map(function (row) { return row.ThoiGian || ""; }),
+              datasets: [
+                dataset("EAR", "EAR", palette.ear, "y"),
+                dataset("PERCLOS", "PERCLOS", palette.perclos, "y1"),
+                dataset("Pitch", "Pitch", palette.pitch, "y"),
+                dataset("Điểm mệt mỏi", "DiemMetMoi", palette.fatigue, "y1")
+              ]
+            },
+            options: {
+              responsive: true,
+              interaction: { mode: "index", intersect: false },
+              plugins: { legend: { labels: { boxWidth: 12 } } },
+              scales: {
+                x: { ticks: { maxTicksLimit: 8 } },
+                y: { position: "left", title: { display: true, text: "EAR / Pitch" } },
+                y1: { position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "PERCLOS / điểm" } }
+              }
+            }
+          });
+        }
+
         fetch("{{ url_for('history.history_metrics', session_id=session.MaPhien) }}")
           .then(function (res) {
             if (!res.ok) throw new Error("load-failed");
             return res.json();
           })
           .then(function (data) {
-            const rows = data.metrics || [];
+            rows = data.metrics || [];
             if (!rows.length) {
               emptyEl.hidden = false;
               canvas.style.display = "none";
               return;
             }
-            const labels = rows.map(function (r) { return r.ThoiGian || ""; });
-            Chart.defaults.color = "#9ab0bc";
-            Chart.defaults.borderColor = "rgba(168,214,230,.14)";
-            Chart.defaults.font.family = "Segoe UI, Arial, sans-serif";
-            new Chart(canvas.getContext("2d"), {
-              type: "line",
-              data: {
-                labels: labels,
-                datasets: [
-                  { label: "EAR", data: rows.map(function (r) { return r.EAR; }), tension: 0.2, yAxisID: "y", borderColor: "#3ddec4", backgroundColor: "#3ddec4" },
-                  { label: "PERCLOS", data: rows.map(function (r) { return r.PERCLOS; }), tension: 0.2, yAxisID: "y1", borderColor: "#f0b429", backgroundColor: "#f0b429" },
-                  { label: "Pitch", data: rows.map(function (r) { return r.Pitch; }), tension: 0.2, yAxisID: "y", borderColor: "#8ca8ff", backgroundColor: "#8ca8ff" },
-                  {
-                    label: "Điểm mệt mỏi",
-                    data: rows.map(function (r) { return r.DiemMetMoi; }),
-                    tension: 0.2,
-                    yAxisID: "y1",
-                    borderColor: "#ff7770",
-                    backgroundColor: "#ff7770"
-                  }
-                ]
-              },
-              options: {
-                responsive: true,
-                interaction: { mode: "index", intersect: false },
-                scales: {
-                  y: { type: "linear", position: "left", title: { display: true, text: "EAR / Pitch" } },
-                  y1: { type: "linear", position: "right", grid: { drawOnChartArea: false }, title: { display: true, text: "PERCLOS %" } }
-                }
-              }
-            });
+            draw();
           })
           .catch(function () {
             emptyEl.hidden = false;
             emptyEl.textContent = "Không tải được số liệu.";
             canvas.style.display = "none";
           });
+        document.addEventListener("dg-theme", draw);
       })();
     </script>
     {% endif %}
