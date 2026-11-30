@@ -23,7 +23,7 @@ class ConfigService:
                 """
                 SELECT MaND, NguongEAR, NguongMAR, NguongPERCLOS,
                        NguongGatPitch, SoKhungHinhLienTiep, ThoiGianHaMuc,
-                       LoaiCanhBao, LuuHinhMinhHoa
+                       LoaiCanhBao, LuuHinhMinhHoa, DuongDanAmThanh
                 FROM dbo.CauHinh
                 WHERE MaND = ?
                 """,
@@ -36,6 +36,18 @@ class ConfigService:
                 column[0]: value
                 for column, value in zip(cursor.description, row)
             }
+
+    def set_alarm_sound(self, user_id: int, relative_path: str | None) -> None:
+        with transaction(self._connection_factory) as conn:
+            conn.cursor().execute(
+                """
+                UPDATE dbo.CauHinh
+                SET DuongDanAmThanh = ?
+                WHERE MaND = ?
+                """,
+                relative_path,
+                user_id,
+            )
 
     @staticmethod
     def _insert_default(cursor, user_id: int, values: dict) -> None:

@@ -7,6 +7,7 @@ from threading import Lock
 from flask import Flask, jsonify, render_template, request
 from flask_login import LoginManager
 from werkzeug.security import generate_password_hash
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from core.pipeline import DieuKhienGiamSat
 from db.connection import DatabaseError
@@ -19,6 +20,7 @@ from services.user_service import UserService
 def create_app(test_config=None):
     app = Flask(__name__)
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY") or secrets.token_hex(32)
+    app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024 + 64 * 1024
     if test_config:
         app.config.update(test_config)
     if "CSRF_ENABLED" not in app.config:
@@ -96,10 +98,12 @@ def create_app(test_config=None):
 
     from app.auth import auth_bp
     from app.admin import admin_bp
+    from app.alarm_sound import alarm_sound_bp
     from app.history import history_bp
     from app.monitor import monitor_bp
 
     app.register_blueprint(auth_bp)
+    app.register_blueprint(alarm_sound_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(history_bp)
     app.register_blueprint(monitor_bp)
@@ -149,6 +153,13 @@ def create_app(test_config=None):
         if request.path.startswith("/api/"):
             return jsonify(error=message), 503
         return render_template("database_error.html", message=message), 503
+
+    @app.errorhandler(RequestEntityTooLarge)
+    def request_too_large(_error):
+        message = "File tải lên vượt quá dung lượng cho phép (8 MB)."
+        if request.path.startswith("/api/"):
+            return jsonify(error=message), 413
+        return message, 413
 
     @app.cli.command("seed-admin")
     def seed_admin():

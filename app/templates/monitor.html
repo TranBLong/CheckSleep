@@ -48,6 +48,15 @@
             <span>Tôi đã đọc thông báo và đồng ý bật camera để giám sát.</span>
           </label>
         </div>
+        <div class="alarm-sound" aria-label="Âm thanh cảnh báo">
+          <label for="alarm-file"><strong>Âm thanh cảnh báo</strong></label>
+          <input id="alarm-file" type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,.mp3,.wav,.ogg,.m4a">
+          <div class="alarm-sound-actions">
+            <button id="alarm-preview" class="button button-secondary" type="button">Nghe thử</button>
+            <button id="alarm-reset" class="button button-secondary" type="button">Dùng tiếng mặc định</button>
+          </div>
+          <p id="alarm-name" class="support-note" role="status">Đang dùng tiếng mặc định.</p>
+        </div>
         <button id="start-button" class="button button-primary button-large" type="button" disabled>
           Bắt đầu giám sát
         </button>
@@ -114,6 +123,7 @@
     <audio id="audio-level-1" preload="auto" src="{{ url_for('static', filename='audio/level-1.wav') }}"></audio>
     <audio id="audio-level-2" preload="auto" src="{{ url_for('static', filename='audio/level-2.wav') }}"></audio>
     <audio id="audio-level-3" preload="auto" loop src="{{ url_for('static', filename='audio/level-3.wav') }}"></audio>
+    <audio id="audio-custom" preload="auto"></audio>
     <script src="{{ url_for('static', filename='monitor.js') }}" defer></script>
   </body>
 </html>

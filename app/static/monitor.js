@@ -46,6 +46,8 @@
     document.getElementById("audio-level-2"),
     document.getElementById("audio-level-3"),
   ];
+  const customAudio = document.getElementById("audio-custom");
+  const builtinAudio = audio.slice();
   let latestStatus = null;
   let lastAlertSequence = 0;
   let requestFailed = false;
@@ -69,7 +71,7 @@
   }
 
   function primeAudio() {
-    for (const sound of audio) {
+    for (const sound of sounds()) {
       sound.muted = true;
       const playback = sound.play();
       if (playback) {
@@ -86,8 +88,18 @@
     }
   }
 
+  function sounds() {
+    return customAudio.src ? builtinAudio.concat(customAudio) : builtinAudio;
+  }
+
+  function soundFor(level) {
+    if (!customAudio.src) return builtinAudio[level - 1];
+    customAudio.loop = level === 3;
+    return customAudio;
+  }
+
   function stopSounds() {
-    for (const sound of audio) {
+    for (const sound of sounds()) {
       sound.pause();
       sound.currentTime = 0;
     }
@@ -99,7 +111,7 @@
       stopSounds();
       return;
     }
-    const sound = audio[level - 1];
+    const sound = soundFor(level);
     if (level === 3 && !sound.paused) return;
     stopSounds();
     sound.currentTime = 0;
@@ -196,6 +208,88 @@
     const token = document.querySelector('meta[name="csrf-token"]')?.content || "";
     return { "Content-Type": "application/json", "X-CSRF-Token": token };
   }
+
+  const alarmName = document.getElementById("alarm-name");
+
+  function replaceCustomSource(source) {
+    if (customAudio.src.startsWith("blob:")) {
+      URL.revokeObjectURL(customAudio.src);
+    }
+    customAudio.pause();
+    customAudio.src = source;
+    customAudio.load();
+  }
+
+  async function loadCustomAlarm() {
+    try {
+      const response = await fetch("/api/alarm-sound", { cache: "no-store" });
+      if (response.status === 404) return;
+      if (!response.ok) throw new Error("Không tải được âm thanh đã lưu.");
+      const blob = await response.blob();
+      replaceCustomSource(URL.createObjectURL(blob));
+      alarmName.textContent = "Đang dùng âm thanh đã tải lên.";
+    } catch (_error) {
+      alarmName.textContent = "Không thể tải âm thanh đã lưu; sẽ dùng tiếng mặc định.";
+    }
+  }
+
+  document.getElementById("alarm-file").addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    replaceCustomSource(URL.createObjectURL(file));
+    alarmName.textContent = file.name;
+
+    const body = new FormData();
+    body.append("file", file);
+    const token = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    try {
+      const response = await fetch("/api/alarm-sound", {
+        method: "POST",
+        headers: { "X-CSRF-Token": token },
+        body,
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        alarmName.textContent =
+          `${payload.error || "Tải lên thất bại."} Nghe thử vẫn dùng file trên máy.`;
+        return;
+      }
+      alarmName.textContent = `Đang dùng: ${file.name}`;
+    } catch (error) {
+      alarmName.textContent = error.message;
+    }
+  });
+
+  document.getElementById("alarm-preview").addEventListener("click", () => {
+    if (!customAudio.src) {
+      alarmName.textContent = "Chưa chọn file.";
+      return;
+    }
+    const sound = customAudio;
+    sound.loop = false;
+    sound.currentTime = 0;
+    sound.play().catch(() => {
+      alarmName.textContent = "Không phát được file này trong trình duyệt.";
+    });
+  });
+
+  document.getElementById("alarm-reset").addEventListener("click", async () => {
+    const token = document.querySelector('meta[name="csrf-token"]')?.content || "";
+    try {
+      const response = await fetch("/api/alarm-sound", {
+        method: "DELETE",
+        headers: { "X-CSRF-Token": token },
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || "Không thể đặt lại âm thanh.");
+      stopSounds();
+      replaceCustomSource("");
+      document.getElementById("alarm-file").value = "";
+      alarmName.textContent = "Đang dùng tiếng mặc định.";
+    } catch (error) {
+      alarmName.textContent = error.message;
+    }
+  });
 
   async function post(path, payload = null) {
     const options = { method: "POST", headers: csrfHeaders() };
@@ -295,6 +389,7 @@
   }
 
   showPanel("loading");
+  loadCustomAlarm();
   poll();
   window.setInterval(poll, 500);
 

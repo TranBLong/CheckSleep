@@ -136,3 +136,10 @@ BEGIN
             CHECK (DiemMetMoi IS NULL OR (DiemMetMoi >= 0 AND DiemMetMoi <= 100));
 END;
 GO
+
+IF COL_LENGTH(N'dbo.CauHinh', N'DuongDanAmThanh') IS NULL
+BEGIN
+    ALTER TABLE dbo.CauHinh
+        ADD DuongDanAmThanh NVARCHAR(260) NULL;
+END;
+GO

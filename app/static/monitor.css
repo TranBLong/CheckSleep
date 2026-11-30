@@ -19,6 +19,10 @@ h1 { margin:4px 0 12px; font-size:clamp(2rem,7vw,3.3rem); line-height:1.05; lett
 .large-copy { color:var(--muted); font-size:1.08rem; line-height:1.5; }
 .privacy-notice { margin:22px 0; padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--chip); line-height:1.5; }
 .privacy-notice p { margin:6px 0 14px; color:var(--muted); }
+.alarm-sound { display:grid; gap:10px; margin:16px 0 22px; }
+.alarm-sound input { width:100%; font:inherit; }
+.alarm-sound-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.alarm-sound .support-note { margin:0; max-width:none; text-align:left; }
 .consent-row,.overlay-toggle { display:flex; align-items:flex-start; gap:10px; font-weight:650; }
 .overlay-controls { display:flex; flex-wrap:wrap; gap:8px 16px; }
 .consent-row input,.overlay-toggle input { width:20px; height:20px; accent-color:var(--teal); }
