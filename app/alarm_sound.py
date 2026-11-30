@@ -16,7 +16,7 @@ _ALLOWED = {
     ".ogg": "audio/ogg",
     ".m4a": "audio/mp4",
 }
-_MAX_BYTES = 8 * 1024 * 1024
+_MAX_BYTES = 10 * 1024 * 1024
 
 
 def _upload_dir() -> Path:
@@ -60,7 +60,7 @@ def upload_alarm_sound():
     size = uploaded.tell()
     uploaded.seek(0)
     if size <= 0 or size > _MAX_BYTES:
-        return jsonify(error="File âm thanh phải có dung lượng tối đa 8 MB."), 400
+        return jsonify(error="File âm thanh phải có dung lượng tối đa 10 MB."), 400
 
     user_id = int(current_user.id)
     configs = _config_service()

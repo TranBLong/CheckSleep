@@ -1,6 +1,7 @@
 from app import create_app
 from services.admin_service import AdminActionError
 from werkzeug.security import generate_password_hash
+import io
 
 
 def _csrf_headers(client):
@@ -354,3 +355,59 @@ def test_api_post_requires_csrf_header_when_enabled():
         headers=_csrf_headers(client),
     )
     assert accepted.status_code == 202
+
+
+class FakeConfigService:
+    def __init__(self):
+        self.path = None
+
+    def get_for_user(self, user_id):
+        return {"DuongDanAmThanh": self.path}
+
+    def set_alarm_sound(self, user_id, relative_path):
+        self.path = relative_path
+
+
+def test_alarm_sound_accepts_supported_format_under_limit(tmp_path):
+    app, client = _authenticated_app()
+    app.instance_path = str(tmp_path)
+    app.config["CONFIG_SERVICE"] = FakeConfigService()
+
+    response = client.post(
+        "/api/alarm-sound",
+        data={"file": (io.BytesIO(b"fake-mp3"), "alarm.mp3")},
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["name"] == "alarm.mp3"
+
+
+def test_alarm_sound_rejects_unsupported_format(tmp_path):
+    app, client = _authenticated_app()
+    app.instance_path = str(tmp_path)
+    app.config["CONFIG_SERVICE"] = FakeConfigService()
+
+    response = client.post(
+        "/api/alarm-sound",
+        data={"file": (io.BytesIO(b"audio"), "alarm.flac")},
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 400
+    assert "mp3, wav, ogg, m4a" in response.get_json()["error"]
+
+
+def test_alarm_sound_rejects_file_over_limit(tmp_path):
+    app, client = _authenticated_app()
+    app.instance_path = str(tmp_path)
+    app.config["CONFIG_SERVICE"] = FakeConfigService()
+
+    response = client.post(
+        "/api/alarm-sound",
+        data={"file": (io.BytesIO(b"x" * (10 * 1024 * 1024 + 1)), "alarm.wav")},
+        content_type="multipart/form-data",
+    )
+
+    assert response.status_code == 400
+    assert "10 MB" in response.get_json()["error"]

@@ -20,7 +20,7 @@ from services.user_service import UserService
 def create_app(test_config=None):
     app = Flask(__name__)
     app.config["SECRET_KEY"] = os.getenv("SECRET_KEY") or secrets.token_hex(32)
-    app.config["MAX_CONTENT_LENGTH"] = 8 * 1024 * 1024 + 64 * 1024
+    app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024 + 64 * 1024
     if test_config:
         app.config.update(test_config)
     if "CSRF_ENABLED" not in app.config:
@@ -156,7 +156,7 @@ def create_app(test_config=None):
 
     @app.errorhandler(RequestEntityTooLarge)
     def request_too_large(_error):
-        message = "File tải lên vượt quá dung lượng cho phép (8 MB)."
+        message = "File tải lên vượt quá dung lượng cho phép (10 MB)."
         if request.path.startswith("/api/"):
             return jsonify(error=message), 413
         return message, 413

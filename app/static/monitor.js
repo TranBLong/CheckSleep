@@ -48,9 +48,11 @@
   ];
   const customAudio = document.getElementById("audio-custom");
   const builtinAudio = audio.slice();
+  const MAX_CUSTOM_ALARM_BYTES = 10 * 1024 * 1024;
   let latestStatus = null;
   let lastAlertSequence = 0;
   let requestFailed = false;
+  let monitoring = false;
 
   function showPanel(name) {
     for (const [key, panel] of Object.entries(panels)) {
@@ -156,16 +158,19 @@
     requestFailed = false;
     if (status.error) {
       stopSounds();
+      monitoring = false;
       releaseVideo();
       showError(status.error);
       return;
     }
     if (!status.session_started || !status.running) {
-      stopSounds();
+      if (monitoring) stopSounds();
+      monitoring = false;
       releaseVideo();
       showPanel("empty");
       return;
     }
+    monitoring = true;
 
     document.body.dataset.state = status.state || "UNKNOWN";
     document.getElementById("state-label").textContent = status.state_label;
@@ -220,6 +225,17 @@
     customAudio.load();
   }
 
+  customAudio.addEventListener("canplay", () => {
+    if (alarmName) alarmName.textContent = "File âm thanh đã sẵn sàng.";
+  });
+
+  customAudio.addEventListener("error", () => {
+    if (alarmName) {
+      alarmName.textContent =
+        "Trình duyệt không thể giải mã file này. Hãy thử MP3/WAV PCM hoặc chuyển đổi codec.";
+    }
+  });
+
   async function loadCustomAlarm() {
     try {
       const response = await fetch("/api/alarm-sound", { cache: "no-store" });
@@ -236,8 +252,19 @@
   document.getElementById("alarm-file").addEventListener("change", async (event) => {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (file.size <= 0) {
+      alarmName.textContent = "File âm thanh rỗng hoặc không thể đọc.";
+      event.target.value = "";
+      return;
+    }
+    if (file.size > MAX_CUSTOM_ALARM_BYTES) {
+      alarmName.textContent =
+        "File vượt quá 10 MB. Hãy nén thành MP3 nhỏ hơn hoặc chọn file khác.";
+      event.target.value = "";
+      return;
+    }
     replaceCustomSource(URL.createObjectURL(file));
-    alarmName.textContent = file.name;
+    alarmName.textContent = `Đang kiểm tra: ${file.name}`;
 
     const body = new FormData();
     body.append("file", file);
