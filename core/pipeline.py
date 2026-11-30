@@ -141,6 +141,7 @@ class DieuKhienGiamSat:
         self._metric_buffer: list[dict] = []
         self._last_metric_log_at: float | None = None
         self._ack_requested = False
+        self._alert_persist_error = False
         self._status = self._empty_status()
 
     def start(self, session_id: int | None = None) -> bool:
@@ -162,6 +163,7 @@ class DieuKhienGiamSat:
             self._alerts = BoDieuKhienCanhBao()
             self._alert_sequence = 0
             self._ack_requested = False
+            self._alert_persist_error = False
             self._status = self._empty_status()
             self._status.update(
                 session_started=True,
@@ -640,7 +642,9 @@ class DieuKhienGiamSat:
                     mouth_yawn_probability=model_result.mouth_yawn_probability,
                     fps=self._fps(timestamp),
                     message=(
-                        frame_reason
+                        "Không lưu được cảnh báo vào CSDL"
+                        if self._alert_persist_error
+                        else frame_reason
                         or self._state_message(state, temporal_result)
                     ),
                 )
@@ -688,6 +692,7 @@ class DieuKhienGiamSat:
                 except Exception:
                     # Lỗi CSDL không được dừng vòng giám sát.
                     with self._lock:
+                        self._alert_persist_error = True
                         self._status["message"] = "Không lưu được cảnh báo vào CSDL"
 
     def _flush_metric_buffer(self) -> None:
