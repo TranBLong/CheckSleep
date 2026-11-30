@@ -13,9 +13,10 @@
         <nav><a href="{{ url_for('monitor.monitor') }}">Giám sát</a><a href="{{ url_for('history.history') }}">Lịch sử</a>{% if current_user.role == "Admin" %}<a href="{{ url_for('admin.dashboard') }}">Thống kê</a>{% endif %}<form class="inline-form" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Đăng xuất</button></form></nav>
       </header>
       <section class="site-card">
+        <p class="eyebrow">NHẬT KÝ THEO DÕI</p>
         <h1>Lịch sử phiên giám sát</h1>
         {% if error %}<p class="notice error">{{ error }} <a href="{{ url_for('history.history') }}">Thử lại</a></p>
-        {% elif not sessions %}<p>Chưa có phiên nào. Bắt đầu giám sát để tạo phiên đầu tiên.</p>
+        {% elif not sessions %}<p class="help-text">Chưa có phiên nào. Bắt đầu giám sát để tạo phiên đầu tiên.</p>
         {% else %}
           <div class="table-wrap">
             <table>

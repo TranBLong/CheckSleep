@@ -11,7 +11,14 @@
     <main class="monitor-shell">
       <header class="page-header">
         <a class="brand" href="/">DrowsyGuard</a>
-        {% if current_user.role == "Admin" %}<a href="{{ url_for('admin.dashboard') }}">Thống kê quản trị</a>{% endif %}
+        <nav class="page-nav">
+          <a href="{{ url_for('history.history') }}">Lịch sử</a>
+          {% if current_user.role == "Admin" %}<a href="{{ url_for('admin.dashboard') }}">Thống kê</a>{% endif %}
+          <form class="inline-form" method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="button button-secondary" type="submit">Đăng xuất</button>
+          </form>
+        </nav>
         <span class="support-note">Công cụ hỗ trợ cảnh báo, không thay thế nghỉ ngơi an toàn.</span>
       </header>
 

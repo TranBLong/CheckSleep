@@ -14,6 +14,7 @@
         <nav><a href="{{ url_for('history.history') }}">Lịch sử</a>{% if current_user.role == "Admin" %}<a href="{{ url_for('admin.dashboard') }}">Thống kê</a>{% endif %}<form class="inline-form" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit">Đăng xuất</button></form></nav>
       </header>
       <section class="site-card">
+        <p class="eyebrow">CHI TIẾT THEO DÕI</p>
         <h1>Chi tiết phiên</h1>
         <p><a href="{{ url_for('history.history') }}">← Quay lại lịch sử</a></p>
         {% if error %}<p class="notice error">{{ error }} <a href="">Thử lại</a></p>{% endif %}
@@ -69,19 +70,24 @@
               return;
             }
             const labels = rows.map(function (r) { return r.ThoiGian || ""; });
+            Chart.defaults.color = "#9ab0bc";
+            Chart.defaults.borderColor = "rgba(168,214,230,.14)";
+            Chart.defaults.font.family = "Segoe UI, Arial, sans-serif";
             new Chart(canvas.getContext("2d"), {
               type: "line",
               data: {
                 labels: labels,
                 datasets: [
-                  { label: "EAR", data: rows.map(function (r) { return r.EAR; }), tension: 0.2, yAxisID: "y" },
-                  { label: "PERCLOS", data: rows.map(function (r) { return r.PERCLOS; }), tension: 0.2, yAxisID: "y1" },
-                  { label: "Pitch", data: rows.map(function (r) { return r.Pitch; }), tension: 0.2, yAxisID: "y" },
+                  { label: "EAR", data: rows.map(function (r) { return r.EAR; }), tension: 0.2, yAxisID: "y", borderColor: "#3ddec4", backgroundColor: "#3ddec4" },
+                  { label: "PERCLOS", data: rows.map(function (r) { return r.PERCLOS; }), tension: 0.2, yAxisID: "y1", borderColor: "#f0b429", backgroundColor: "#f0b429" },
+                  { label: "Pitch", data: rows.map(function (r) { return r.Pitch; }), tension: 0.2, yAxisID: "y", borderColor: "#8ca8ff", backgroundColor: "#8ca8ff" },
                   {
                     label: "Điểm mệt mỏi",
                     data: rows.map(function (r) { return r.DiemMetMoi; }),
                     tension: 0.2,
-                    yAxisID: "y1"
+                    yAxisID: "y1",
+                    borderColor: "#ff7770",
+                    backgroundColor: "#ff7770"
                   }
                 ]
               },

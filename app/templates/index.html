@@ -3,15 +3,19 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>DrowsyGuard</title>
+    <title>DrowsyGuard | Hỗ trợ cảnh báo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='site.css') }}">
   </head>
   <body>
-    <main>
-      <h1>DrowsyGuard</h1>
-      <p>Hệ thống hỗ trợ cảnh báo buồn ngủ cho tài xế.</p>
-      <p><a href="{{ url_for('monitor.monitor') }}">Giám sát</a></p>
-      <p><a href="{{ url_for('history.history') }}">Lịch sử</a></p>
-      <p><a href="{{ url_for('auth.login') }}">Đăng nhập</a> · <a href="{{ url_for('auth.register') }}">Đăng ký Driver</a></p>
+    <main class="site-shell">
+      <header class="site-header"><a href="/">DrowsyGuard</a><nav><a href="{{ url_for('monitor.monitor') }}">Giám sát</a><a href="{{ url_for('history.history') }}">Lịch sử</a></nav></header>
+      <section class="site-card hero">
+        <p class="eyebrow">HỖ TRỢ TÀI XẾ · XỬ LÝ TẠI THIẾT BỊ</p>
+        <h1>Giữ sự tỉnh táo trên <span style="color:var(--teal)">mọi hành trình.</span></h1>
+        <p class="help-text">DrowsyGuard theo dõi dấu hiệu mệt mỏi và đưa ra cảnh báo hỗ trợ. Hệ thống không chẩn đoán y tế và không thay thế việc dừng xe nghỉ ngơi an toàn.</p>
+        <p><a href="{{ url_for('monitor.monitor') }}">Mở màn hình giám sát →</a></p>
+        <p><a href="{{ url_for('auth.login') }}">Đăng nhập</a> · <a href="{{ url_for('auth.register') }}">Đăng ký Driver</a></p>
+      </section>
     </main>
   </body>
 </html>
