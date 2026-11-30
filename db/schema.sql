@@ -143,3 +143,54 @@ BEGIN
         ADD DuongDanAmThanh NVARCHAR(260) NULL;
 END;
 GO
+
+IF OBJECT_ID(N'dbo.AmThanhCanhBao', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.AmThanhCanhBao (
+        MaAmThanh INT IDENTITY(1,1) NOT NULL
+            CONSTRAINT PK_AmThanhCanhBao PRIMARY KEY,
+        MaND INT NOT NULL,
+        TenHienThi NVARCHAR(120) NOT NULL,
+        DuongDan NVARCHAR(260) NOT NULL,
+        DangChon BIT NOT NULL
+            CONSTRAINT DF_AmThanhCanhBao_DangChon DEFAULT 0,
+        CONSTRAINT FK_AmThanhCanhBao_TaiKhoan FOREIGN KEY (MaND)
+            REFERENCES dbo.TaiKhoan(MaND)
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE name = N'UX_AmThanhCanhBao_MotLuaChon'
+      AND object_id = OBJECT_ID(N'dbo.AmThanhCanhBao')
+)
+BEGIN
+    CREATE UNIQUE INDEX UX_AmThanhCanhBao_MotLuaChon
+        ON dbo.AmThanhCanhBao (MaND)
+        WHERE DangChon = 1;
+END;
+GO
+
+INSERT INTO dbo.AmThanhCanhBao (MaND, TenHienThi, DuongDan, DangChon)
+SELECT c.MaND, N'Âm thanh đã tải', c.DuongDanAmThanh, 1
+FROM dbo.CauHinh AS c
+WHERE c.DuongDanAmThanh IS NOT NULL
+  AND NOT EXISTS (
+      SELECT 1
+      FROM dbo.AmThanhCanhBao AS a
+      WHERE a.MaND = c.MaND
+  );
+GO
+
+UPDATE c
+SET DuongDanAmThanh = NULL
+FROM dbo.CauHinh AS c
+WHERE c.DuongDanAmThanh IS NOT NULL
+  AND EXISTS (
+      SELECT 1
+      FROM dbo.AmThanhCanhBao AS a
+      WHERE a.MaND = c.MaND
+  );
+GO

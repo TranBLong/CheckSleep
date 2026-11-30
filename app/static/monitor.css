@@ -23,6 +23,9 @@ h1 { margin:4px 0 12px; font-size:clamp(2rem,7vw,3.3rem); line-height:1.05; lett
 .alarm-sound input { width:100%; font:inherit; }
 .alarm-sound-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .alarm-sound .support-note { margin:0; max-width:none; text-align:left; }
+.alarm-list { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+.alarm-list li { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px; border:1px solid var(--line); border-radius:12px; background:var(--chip); }
+.alarm-list li span { flex:1 1 180px; overflow-wrap:anywhere; font-weight:650; }
 .consent-row,.overlay-toggle { display:flex; align-items:flex-start; gap:10px; font-weight:650; }
 .overlay-controls { display:flex; flex-wrap:wrap; gap:8px 16px; }
 .consent-row input,.overlay-toggle input { width:20px; height:20px; accent-color:var(--teal); }

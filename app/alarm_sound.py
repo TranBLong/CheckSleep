@@ -1,4 +1,4 @@
-"""Quản lý âm thanh cảnh báo riêng của từng tài khoản."""
+"""Quản lý danh sách âm thanh cảnh báo riêng của từng tài khoản."""
 
 import os
 from pathlib import Path
@@ -20,7 +20,7 @@ _MAX_BYTES = 10 * 1024 * 1024
 
 
 def _upload_dir() -> Path:
-    folder = Path(current_app.instance_path) / "uploads" / "alarms"
+    folder = Path(current_app.instance_path) / "uploads"
     folder.mkdir(parents=True, exist_ok=True)
     return folder
 
@@ -29,9 +29,16 @@ def _owned_file(user_id: int, relative_path: str | None) -> Path | None:
     if not relative_path:
         return None
     relative = Path(relative_path)
-    if relative.parent != Path("alarms"):
+    parts = relative.parts
+    if relative.suffix.lower() not in _ALLOWED or not parts or parts[0] != "alarms":
         return None
-    if relative.stem != str(user_id) or relative.suffix.lower() not in _ALLOWED:
+    legacy = len(parts) == 2 and Path(parts[1]).stem == str(user_id)
+    owned = (
+        len(parts) == 3
+        and parts[1] == str(user_id)
+        and Path(parts[2]).stem.isdigit()
+    )
+    if not legacy and not owned:
         return None
     root = (Path(current_app.instance_path) / "uploads").resolve()
     path = (root / relative).resolve()
@@ -44,6 +51,23 @@ def _config_service() -> ConfigService:
     return current_app.config.get("CONFIG_SERVICE") or ConfigService()
 
 
+def _display_name(filename: str) -> str:
+    return Path(filename.replace("\\", "/")).name[:120]
+
+
+@alarm_sound_bp.get("/api/alarm-sounds")
+@login_required
+def list_alarm_sounds():
+    sounds = _config_service().list_alarm_sounds(int(current_user.id))
+    return jsonify(
+        sounds=[
+            {"id": row["id"], "name": row["name"], "selected": row["selected"]}
+            for row in sounds
+        ]
+    )
+
+
+@alarm_sound_bp.post("/api/alarm-sounds")
 @alarm_sound_bp.post("/api/alarm-sound")
 @login_required
 def upload_alarm_sound():
@@ -51,8 +75,8 @@ def upload_alarm_sound():
     if uploaded is None or not uploaded.filename:
         return jsonify(error="Chưa chọn file âm thanh."), 400
 
-    original_name = uploaded.filename or ""
-    extension = Path(original_name).suffix.lower()
+    original_name = uploaded.filename
+    extension = Path(original_name.replace("\\", "/")).suffix.lower()
     if extension not in _ALLOWED:
         return jsonify(error="Chỉ nhận mp3, wav, ogg, m4a."), 400
 
@@ -64,25 +88,53 @@ def upload_alarm_sound():
 
     user_id = int(current_user.id)
     configs = _config_service()
-    row = configs.get_for_user(user_id) or {}
-    previous = _owned_file(user_id, row.get("DuongDanAmThanh"))
-    relative_path = f"alarms/{user_id}{extension}"
-    destination = _upload_dir() / f"{user_id}{extension}"
-    uploaded.save(destination)
-    configs.set_alarm_sound(user_id, relative_path)
-    if previous is not None and previous != destination:
-        previous.unlink(missing_ok=True)
+    name = _display_name(original_name)
+    try:
+        sound_id, relative_path = configs.add_alarm_sound(
+            user_id, name, extension
+        )
+    except ValueError as exc:
+        return jsonify(error=str(exc)), 400
 
-    return jsonify(ok=True, name=Path(original_name).name)
+    destination = None
+    try:
+        destination = _upload_dir() / relative_path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        uploaded.save(destination)
+        if not configs.select_alarm_sound(user_id, sound_id):
+            raise OSError("Không thể chọn âm thanh vừa tải lên.")
+    except OSError:
+        if destination is not None:
+            destination.unlink(missing_ok=True)
+        configs.delete_alarm_sound(user_id, sound_id)
+        return jsonify(error="Không thể lưu file âm thanh trên máy chủ."), 500
+
+    return jsonify(ok=True, id=sound_id, name=name)
 
 
-@alarm_sound_bp.get("/api/alarm-sound")
+@alarm_sound_bp.post("/api/alarm-sounds/<int:sound_id>/select")
 @login_required
-def stream_alarm_sound():
-    row = _config_service().get_for_user(int(current_user.id)) or {}
-    path = _owned_file(int(current_user.id), row.get("DuongDanAmThanh"))
+def select_alarm_sound(sound_id: int):
+    if not _config_service().select_alarm_sound(int(current_user.id), sound_id):
+        return jsonify(error="Không tìm thấy âm thanh."), 404
+    return jsonify(ok=True)
+
+
+@alarm_sound_bp.get("/api/alarm-sounds/<int:sound_id>")
+@login_required
+def stream_one_alarm_sound(sound_id: int):
+    user_id = int(current_user.id)
+    sound = next(
+        (
+            row
+            for row in _config_service().list_alarm_sounds(user_id)
+            if row["id"] == sound_id
+        ),
+        None,
+    )
+    path = _owned_file(user_id, None if sound is None else sound["path"])
     if path is None:
-        return jsonify(error="Chưa có âm thanh tùy chọn."), 404
+        return jsonify(error="Không tìm thấy âm thanh."), 404
     response = send_file(
         path,
         mimetype=_ALLOWED[path.suffix.lower()],
@@ -92,14 +144,52 @@ def stream_alarm_sound():
     return response
 
 
+@alarm_sound_bp.get("/api/alarm-sound")
+@login_required
+def stream_selected_alarm_sound():
+    user_id = int(current_user.id)
+    selected = next(
+        (
+            row
+            for row in _config_service().list_alarm_sounds(user_id)
+            if row["selected"]
+        ),
+        None,
+    )
+    path = _owned_file(user_id, None if selected is None else selected["path"])
+    if path is None:
+        return jsonify(error="Chưa chọn âm thanh tùy chọn."), 404
+    response = send_file(
+        path,
+        mimetype=_ALLOWED[path.suffix.lower()],
+        conditional=True,
+    )
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
+
+
+@alarm_sound_bp.post("/api/alarm-sounds/clear-selection")
+@login_required
+def clear_alarm_selection():
+    _config_service().clear_alarm_selection(int(current_user.id))
+    return jsonify(ok=True)
+
+
+@alarm_sound_bp.delete("/api/alarm-sounds/<int:sound_id>")
+@login_required
+def delete_one_alarm_sound(sound_id: int):
+    user_id = int(current_user.id)
+    relative_path = _config_service().delete_alarm_sound(user_id, sound_id)
+    if relative_path is None:
+        return jsonify(error="Không tìm thấy âm thanh."), 404
+    path = _owned_file(user_id, relative_path)
+    if path is not None:
+        path.unlink(missing_ok=True)
+    return jsonify(ok=True)
+
+
 @alarm_sound_bp.delete("/api/alarm-sound")
 @login_required
-def reset_alarm_sound():
-    user_id = int(current_user.id)
-    configs = _config_service()
-    row = configs.get_for_user(user_id) or {}
-    old_file = _owned_file(user_id, row.get("DuongDanAmThanh"))
-    configs.set_alarm_sound(user_id, None)
-    if old_file is not None:
-        old_file.unlink(missing_ok=True)
+def clear_selected_alarm_sound():
+    _config_service().clear_alarm_selection(int(current_user.id))
     return jsonify(ok=True)

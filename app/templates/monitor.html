@@ -56,6 +56,7 @@
             <button id="alarm-reset" class="button button-secondary" type="button">Dùng tiếng mặc định</button>
           </div>
           <p id="alarm-name" class="support-note" role="status">Đang dùng tiếng mặc định.</p>
+          <ul id="alarm-list" class="alarm-list" aria-label="Danh sách âm thanh đã tải"></ul>
         </div>
         <button id="start-button" class="button button-primary button-large" type="button" disabled>
           Bắt đầu giám sát
@@ -124,6 +125,7 @@
     <audio id="audio-level-2" preload="auto" src="{{ url_for('static', filename='audio/level-2.wav') }}"></audio>
     <audio id="audio-level-3" preload="auto" loop src="{{ url_for('static', filename='audio/level-3.wav') }}"></audio>
     <audio id="audio-custom" preload="auto"></audio>
+    <audio id="audio-list-preview" preload="none"></audio>
     <script src="{{ url_for('static', filename='monitor.js') }}" defer></script>
   </body>
 </html>
