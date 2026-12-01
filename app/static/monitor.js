@@ -95,14 +95,35 @@
     return customAudio.src ? builtinAudio.concat(customAudio) : builtinAudio;
   }
 
+  function hasCustomAlarm() {
+    return (customAudio.getAttribute("src") || "").startsWith("blob:");
+  }
+
   function soundFor(level) {
-    if (!customAudio.src) return builtinAudio[level - 1];
-    customAudio.loop = level === 3;
-    return customAudio;
+    if (level === 2) {
+      const beep = builtinAudio[1];
+      beep.loop = false;
+      beep.playbackRate = 1;
+      beep.volume = 0.55;
+      return beep;
+    }
+    if (level !== 3) return null;
+    if (hasCustomAlarm()) {
+      customAudio.loop = true;
+      customAudio.playbackRate = 1;
+      customAudio.volume = 1;
+      return customAudio;
+    }
+    const alarm = builtinAudio[2];
+    alarm.loop = true;
+    alarm.playbackRate = 1.45;
+    alarm.volume = 1;
+    return alarm;
   }
 
   function stopSounds() {
     for (const sound of sounds()) {
+      sound.playbackRate = 1;
       sound.pause();
       sound.currentTime = 0;
     }
@@ -114,7 +135,12 @@
       stopSounds();
       return;
     }
+    if (level === 1) {
+      stopSounds();
+      return;
+    }
     const sound = soundFor(level);
+    if (!sound) return;
     if (level === 3 && !sound.paused) return;
     stopSounds();
     sound.currentTime = 0;
