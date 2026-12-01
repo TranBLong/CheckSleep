@@ -14,6 +14,16 @@ def test_level_one_alert_uses_quieter_browser_sound():
     assert "beep.volume = 0.35;" in monitor_js
 
 
+def test_level_three_alarm_is_resumed_after_acknowledgement():
+    monitor_js = (
+        Path(__file__).resolve().parents[1] / "app" / "static" / "monitor.js"
+    ).read_text(encoding="utf-8")
+
+    assert "status.alert_level === 3" in monitor_js
+    assert "soundFor(3).paused" in monitor_js
+    assert "if (latestStatus?.alert_level !== 3)" in monitor_js
+
+
 @pytest.mark.parametrize(
     "state, level",
     [

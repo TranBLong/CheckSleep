@@ -228,6 +228,12 @@
     if (status.alert_sequence > lastAlertSequence) {
       lastAlertSequence = status.alert_sequence;
       playAlert(status);
+    } else if (
+      status.alert_level === 3 &&
+      status.alert_sound_enabled &&
+      soundFor(3).paused
+    ) {
+      playAlert(status);
     } else if (!status.alert_level || !status.alert_sound_enabled) {
       stopSounds();
     }
@@ -506,7 +512,9 @@
     }
   });
   document.getElementById("ack-button").addEventListener("click", async () => {
-    stopSounds();
+    if (latestStatus?.alert_level !== 3) {
+      stopSounds();
+    }
     try {
       await post("/api/ack");
     } catch (error) {
