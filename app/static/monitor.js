@@ -100,6 +100,13 @@
   }
 
   function soundFor(level) {
+    if (level === 1) {
+      const beep = builtinAudio[0];
+      beep.loop = false;
+      beep.playbackRate = 1;
+      beep.volume = 0.35;
+      return beep;
+    }
     if (level === 2) {
       const beep = builtinAudio[1];
       beep.loop = false;
@@ -132,10 +139,6 @@
   function playAlert(status) {
     const level = status.alert_level;
     if (!level || !status.alert_sound_enabled) {
-      stopSounds();
-      return;
-    }
-    if (level === 1) {
       stopSounds();
       return;
     }

@@ -1,7 +1,17 @@
 import pytest
+from pathlib import Path
 
 from core.alert import BoDieuKhienCanhBao
 from core.types import TrangThai
+
+
+def test_level_one_alert_uses_quieter_browser_sound():
+    monitor_js = (
+        Path(__file__).resolve().parents[1] / "app" / "static" / "monitor.js"
+    ).read_text(encoding="utf-8")
+
+    assert "if (level === 1)" in monitor_js
+    assert "beep.volume = 0.35;" in monitor_js
 
 
 @pytest.mark.parametrize(
